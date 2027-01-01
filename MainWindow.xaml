@@ -1,0 +1,63 @@
+<Window x:Class="PCWattWidget.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PC Watt Mini Bar"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        ShowInTaskbar="False"
+        Topmost="True"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+
+    <Grid x:Name="RootGrid" Margin="0">
+        <!-- Main Mini Bar Pill -->
+        <Border x:Name="PillBorder"
+                Background="Transparent"
+                BorderBrush="Transparent"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="10,6,8,6"
+                Cursor="Hand"
+                MouseEnter="Pill_MouseEnter"
+                MouseLeave="Pill_MouseLeave"
+                MouseLeftButtonDown="Pill_MouseLeftButtonDown"
+                MouseLeftButtonUp="Pill_MouseLeftButtonUp"
+                MouseRightButtonUp="Pill_MouseRightButtonUp">
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Lightning Icon -->
+                <TextBlock x:Name="BoltIcon"
+                           Text="⚡"
+                           FontSize="12.5"
+                           Foreground="#38BDF8"
+                           VerticalAlignment="Center"
+                           Margin="0,0,5,0"/>
+
+                <!-- Total Watt -->
+                <TextBlock x:Name="TotalWattText"
+                           Text="-- W"
+                           FontFamily="Segoe UI Variable Display, Segoe UI"
+                           FontSize="12.5"
+                           FontWeight="SemiBold"
+                           Foreground="#FFFFFF"
+                           VerticalAlignment="Center"/>
+
+                <!-- Component Breakdown Container -->
+                <StackPanel x:Name="InlineSensorsPanel"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center"/>
+
+                <!-- Expand/Collapse Chevron -->
+                <TextBlock x:Name="ExpandChevron"
+                           Text="▴"
+                           Foreground="#94A3B8"
+                           FontSize="10"
+                           Margin="7,0,0,0"
+                           VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

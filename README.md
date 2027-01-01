@@ -1,29 +1,29 @@
 # ⚡ PC Watt Widget (Windows 11)
 
-Aplikasi monitoring daya (Watt), suhu, SSD, dan **Gaming OSD pengganti MSI Afterburner** untuk Windows 11 (.NET 8 WPF) dengan engine **LibreHardwareMonitor** tertanam langsung — ringan, native, dan 100% aman untuk **G-Sync, V-Sync, dan Exclusive Fullscreen**.
+A lightweight, native Windows 11 (.NET 8 WPF) power, SSD, hardware monitor, and **RTSS In-Game OSD replacement for MSI Afterburner**, powered by an embedded **LibreHardwareMonitor** engine — 100% safe for **G-Sync, FreeSync, V-Sync, and Exclusive Fullscreen** gaming.
 
-> **Download siap pakai (`.exe` & installer):**  
-> 👉 [**Download Versi Terbaru di GitHub Releases**](https://github.com/Codeblue8898/PCWattWidget/releases/latest)
+> **Ready-to-use binaries (`.exe` & installer):**  
+> 👉 [**Download Latest Release on GitHub**](https://github.com/Codeblue8898/PCWattWidget/releases/latest)
 
 ---
 
-## ✨ Fitur Lengkap
+## ✨ Features
 
-### 1. Taskbar Mini Bar (Menyatu di Taskbar Windows 11)
-- Menempel rapi dan transparan di sebelah ikon System Tray Windows 11 (dengan highlight hover native).
-- **Auto-hide cerdas (250 ms)** saat masuk game Fullscreen / Borderless agar tidak menembus ke atas game.
-- 3 mode tampilan: **Ringkas (Label Pendek)**, **Super Ringkas (Total Watt saja)**, dan **Lengkap**.
-- Ukuran font taskbar bisa diatur (`9.5 – 14 pt`), mendukung tema **Auto (Ikuti Windows 11)**, **Dark**, **Light**, dan **Glass**.
-- Ikon System Tray dinamis menampilkan angka Watt real-time dengan warna indikator beban.
+### 1. Windows 11 Taskbar Mini Bar
+- Seamlessly docks directly into the Windows 11 taskbar next to the system tray with native transparent hover styling.
+- **Fast Fullscreen Auto-Hide (250 ms)**: automatically hides when entering Fullscreen or Borderless games so it never pokes through gameplay.
+- 3 display modes: **Compact (Short Labels)**, **Total Power Only**, and **Full**.
+- Configurable taskbar font size (`9.5 – 14 pt`) and themes: **Auto (Follow Windows 11)**, **Dark**, **Light**, and **Glass**.
+- Dynamic System Tray icon displaying real-time total wattage with load-based color coding.
 
-### 2. Floating Card — Versi 1 (Desktop & Game HUD Tembus Klik)
-- Kartu desktop modern menampilkan **Total Watt**, **Sparkline 60 detik**, **CPU/GPU Watt**, **SSD Temp & Read/Write**, **biaya listrik hari ini**, **sensor pilihan**, dan banner **FPS / Frametime / 1% Low** otomatis saat game 3D berjalan.
-- **Mode Kunci Tembus Klik (`🔒 HUD`)**: klik mouse tembus langsung ke game dan tidak mencuri fokus, tanpa efek blur berat agar ramah MPO/VRR.
-- Slider transparansi (`40% – 100%`) dan penyimpanan posisi otomatis.
+### 2. Floating Card — Version 1 (Desktop & Click-Through Game HUD)
+- Sleek Windows 11 translucent card displaying **Total Power**, a **60-second live Sparkline graph**, **CPU/GPU power**, **SSD temp & Read/Write**, **daily electricity cost**, **custom selected sensors**, and an automatic **FPS / Frametime / 1% Low** banner while a 3D game is running.
+- **Click-Through Game HUD Lock (`🔒 HUD`)**: lets mouse clicks pass directly through to your game without stealing focus, with zero heavy blur shaders to stay MPO/VRR-friendly.
+- Adjustable opacity slider (`40% – 100%`) with automatic position persistence.
 
-### 3. RTSS In-Game OSD (Tata Letak Tabel MSI Afterburner)
-- Mengirim data langsung ke **RivaTuner Statistics Server (`RTSSSharedMemoryV2`)** — 0% gangguan ke G-Sync, FreeSync, V-Sync, maupun anti-cheat, dan tampil di DirectX 9/11/12, Vulkan, serta OpenGL.
-- Tata letak tabel rapi dengan perataan kolom native (`<A0>/<A1>/<A2>`), warna khas MSI Afterburner, satuan *superscript*, dan nama API otomatis (`D3D12` / `VULKAN`):
+### 3. RTSS In-Game OSD (MSI Afterburner Tabular Layout)
+- Writes directly to **RivaTuner Statistics Server (`RTSSSharedMemoryV2`)** — zero impact on G-Sync, V-Sync, frame pacing, or anti-cheat, supporting DirectX 9/11/12, Vulkan, and OpenGL.
+- Classic MSI Afterburner tabular alignment (`<A0>/<A1>/<A2>`), signature colors, superscript units, and automatic graphics API label (`D3D12` / `VULKAN`):
   ```text
   GPU    74 °C    99 %   136.6 W    51 %   1748 RPM
   MEM  5756 MB
@@ -32,57 +32,57 @@ Aplikasi monitoring daya (Watt), suhu, SSD, dan **Gaming OSD pengganti MSI After
   SSD    53 °C     5 %   R 18 MB/s  W 120 KB/s
   D3D12  60 FPS  18.0 ms
   ```
-- Mendukung **Grafik Frametime real-time** (`0–40 ms`), mode **Multi-Baris** atau **1 Baris Tipis**, serta **Auto-Launch RTSS** otomatis di background saat widget dibuka.
+- Includes a live **Frametime Graph** (`0–40 ms`), **Multi-Line** or **Compact Single-Line** modes, and automatic **Auto-Launch RTSS** in the background on startup.
 
-### 4. Pemilih Semua Sensor Terpadu (`⚙ Pilih Sensor`)
-- Engine **LibreHardwareMonitorLib** sudah tertanam langsung (tidak perlu membuka LibreHardwareMonitor maupun MSI Afterburner).
-- Menampilkan seluruh sensor hardware (Motherboard, CPU, GPU, VRAM, RAM, SSD/NVMe, Network, Fan, Clock, Voltage) + sensor built-in (**FPS, Frametime, 1% Low, Frametime Graph, Total PC Power**) dalam tampilan tree yang rapi.
-- 4 kolom centang independen per sensor: **`Taskbar`**, **`Detail`**, **`RTSS`**, dan **`LOG`**.
-- Dilengkapi tombol **`⇅ Atur Urutan`** (`▲ / ▼`), **`Preset Afterburner (RTSS)`**, dan **`Preset Analisa (LOG)`**.
+### 4. Unified Sensor Picker (`⚙`)
+- Built-in **LibreHardwareMonitorLib** engine — no need to keep LibreHardwareMonitor or MSI Afterburner open.
+- Browse all hardware sensors (Motherboard, CPU, GPU, VRAM, RAM, Storage/SSD, Network, Fans, Clocks, Voltages) plus built-in game telemetry (**FPS, Frametime, 1% Low FPS, Frametime Graph, Total PC Power**) in an expandable tree view.
+- 4 independent checkboxes per sensor: **`Taskbar`**, **`Detail`**, **`RTSS`**, and **`LOG`**.
+- Includes **`⇅ Reorder (▲/▼)`** for Taskbar & Detail sensors, plus 1-click **`Preset Afterburner (RTSS)`** and **`Preset Analysis (LOG)`**.
 
-### 5. Rekam Log CSV untuk Analisa Bottleneck (`Ctrl + Shift + R`)
-- Interval update sensor dapat diatur mulai dari **`0.2 detik (200 ms)`** hingga `5 detik` (CPU/GPU/SSD di-update cepat tiap 200 ms, sensor lambat di-throttle 1 detik).
-- Merekam **20 kolom inti** (FPS, Frametime, 1% Low, Watt, CPU, GPU, VRAM, RAM, SSD Load/Temp/Read/Write) + semua sensor tambahan yang dicentang di kolom **`LOG`** dan **`RTSS`** tanpa memenuhi layar game.
-- Tersimpan otomatis ke `Documents\PCWattWidget_Logs\` siap dianalisa di Excel / Google Sheets.
+### 5. CSV Session Logging for Bottleneck Analysis (`Ctrl + Shift + R`)
+- Configurable sensor update interval down to **`0.2s (200 ms)`** (CPU, GPU, and SSD poll at full speed while slower motherboard/network sensors are throttled to ~1s to stay ultra-light).
+- Logs **20 core columns** (FPS, Frametime, 1% Low, Total/Wall Watts, CPU, GPU, VRAM, RAM, SSD Load/Temp/Read/Write) **plus** every extra sensor checked in **`LOG`** and **`RTSS`** without cluttering your on-screen OSD.
+- Saves clean, Excel/Sheets-ready `.csv` files to `Documents\PCWattWidget_Logs\`.
 
-### 6. Kalkulator Listrik (KWh & Rupiah), Alert, & Pengaturan Lengkap
-- Menghitung konsumsi **KWh & estimasi biaya (Rp)** untuk **Sesi ini**, **Hari ini**, dan **Estimasi 30 Hari (`/bulan`)**.
-- Mendukung **Overhead PC (+W)**, **Efisiensi PSU (%)**, dan **Monitor & Speaker (+W)** (dihitung langsung ke colokan tanpa melewati efisiensi PSU).
-- **Peringatan Suhu & Daya** (notifikasi Windows + highlight merah untuk batas suhu SSD, CPU/GPU, dan Watt).
-- **Auto-Start Mode Admin (Tanpa UAC)** melalui Windows Task Scheduler (`Highest Privileges`) + manifest `requireAdministrator`.
-- **Export / Import Profil (`.json`)** untuk backup semua pilihan sensor, hotkey, tarif listrik, dan tema.
+### 6. Electricity Calculator (KWh & Cost), Alerts, & Profile Backup
+- Tracks **Session**, **Today**, and **Estimated 30-Day Monthly** energy usage (`KWh`) and electricity cost.
+- Supports **PC System Overhead (+W)**, **PSU Efficiency (%)**, and **Monitor & Speaker (+W)** (added directly to wall power outside PSU efficiency).
+- **Thermal & Power Alerts** (Windows notifications + red highlight when SSD temp, CPU/GPU temp, or total wattage exceeds your thresholds).
+- **Admin Auto-Start (No UAC Prompt)** via Windows Task Scheduler (`Highest Privileges`) + `requireAdministrator` manifest.
+- **Export / Import Profile (`.json`)** to back up and restore all sensor selections, hotkeys, tariff, and theme settings.
 
 ---
 
-## ⌨️ Hotkey Global Bawaan (Bisa Diubah)
+## ⌨️ Default Global Hotkeys (Customizable)
 
-Buka **Klik Kanan → `Atur Hotkey Global...`** untuk mengubah semua shortcut:
+Right-click the widget → **`Atur Hotkey Global...`** to customize any shortcut:
 
-| Fungsi | Hotkey Bawaan |
+| Action | Default Hotkey |
 | :--- | :---: |
 | Toggle RTSS In-Game OSD | `Ctrl + Shift + O` |
-| Toggle Floating Card (Versi 1) | `Ctrl + Shift + W` |
-| Kunci / Buka Tembus Klik (Game HUD) | `Ctrl + Shift + L` |
-| Mulai / Stop Rekam Log CSV | `Ctrl + Shift + R` |
+| Toggle Floating Card (Version 1) | `Ctrl + Shift + W` |
+| Lock / Unlock Click-Through (Game HUD) | `Ctrl + Shift + L` |
+| Start / Stop CSV Session Log | `Ctrl + Shift + R` |
 
 ---
 
-## 🚀 Cara Install (Setelah Install Ulang Windows)
+## 🚀 Installation (Fresh Windows Setup)
 
-### Kebutuhan Sistem
+### Requirements
 - **Windows 11 / Windows 10 (64-bit)**
 - [.NET 8.0 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)
-- *(Opsional, untuk OSD di dalam game)* [RivaTuner Statistics Server (RTSS)](https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download/)
+- *(Optional, for in-game OSD)* [RivaTuner Statistics Server (RTSS)](https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download/)
 
-### Langkah Install
-1. Download **`PCWattWidget-v1.0.0-win-x64.zip`** dari halaman [**Releases**](https://github.com/Codeblue8898/PCWattWidget/releases/latest) (atau langsung download **`PCWattWidget.exe`** versi single-file).
-2. Ekstrak file `.zip`, lalu jalankan **`Install.bat`** — otomatis menyalin aplikasi ke `%LocalAppData%\Programs\PCWattWidget`, membuat shortcut **PC Watt Widget** di Start Menu Windows, dan menjalankan aplikasi.
-3. Klik **Yes** pada UAC → klik kanan widget → centang **`Auto-Start Mode Admin (Tanpa UAC)`** agar otomatis menyala setiap restart PC.
-4. *(Opsional)* Jika punya backup profil `.json`, buka **`☰ Pengaturan Lengkap` → `Import Profil`**.
+### Quick Install
+1. Download **`PCWattWidget-v1.0.0-win-x64.zip`** from [**Releases**](https://github.com/Codeblue8898/PCWattWidget/releases/latest) (or download the standalone single-file **`PCWattWidget.exe`**).
+2. Extract the `.zip` and double-click **`Install.bat`** — this installs the app to `%LocalAppData%\Programs\PCWattWidget`, creates a **PC Watt Widget** Start Menu shortcut with custom icon, and launches it.
+3. Click **Yes** on the UAC prompt → right-click the widget → enable **`Auto-Start Mode Admin (Tanpa UAC)`** so it starts automatically on every boot without a UAC prompt.
+4. *(Optional)* Restore your saved settings via **`☰ Settings → Import Profile`**.
 
 ---
 
-## 🛠️ Build dari Source Code
+## 🛠️ Build from Source
 
 ```powershell
 git clone https://github.com/Codeblue8898/PCWattWidget.git

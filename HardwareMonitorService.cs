@@ -64,6 +64,7 @@ public sealed class HardwareMonitorService : IDisposable
     private readonly object _lhmLock = new();
     private Computer? _computer;
     private bool _lhmInitialized;
+    private bool _isDisposed;
     private DateTime _lastSlowHwUpdateUtc = DateTime.MinValue;
 
     public const string IdFps = "virtual/perf/fps";
@@ -383,11 +384,11 @@ public sealed class HardwareMonitorService : IDisposable
 
     private void EnsureLhmInitialized()
     {
-        if (_lhmInitialized) return;
+        if (_lhmInitialized || _isDisposed) return;
 
         lock (_lhmLock)
         {
-            if (_lhmInitialized) return;
+            if (_lhmInitialized || _isDisposed) return;
             try
             {
                 _computer = new Computer
@@ -878,6 +879,7 @@ public sealed class HardwareMonitorService : IDisposable
     {
         lock (_lhmLock)
         {
+            _isDisposed = true;
             try { _computer?.Close(); } catch { }
             _computer = null;
         }

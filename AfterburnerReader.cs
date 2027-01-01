@@ -85,7 +85,7 @@ public sealed class AfterburnerReader
             uint entrySize = (uint)Marshal.ReadInt32(view, 16);
             uint numGpus = (uint)Marshal.ReadInt32(view, 24);
 
-            if (entrySize < 1324 || numEntries > 512)
+            if (headerSize < 32 || headerSize > 4096 || entrySize < 1324 || entrySize > 65536 || numEntries > 512)
             {
                 return new PowerSnapshot(
                     Connected: false,

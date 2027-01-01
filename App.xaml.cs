@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -8,7 +9,11 @@ namespace PCWattWidget;
 
 public partial class App : System.Windows.Application
 {
+    private const long MaxErrorLogBytes = 512 * 1024;
+    private static readonly object ErrorLogLock = new();
+
     private Mutex? _singleInstanceMutex;
+    private bool _ownsMutex;
     private MainWindow? _mainWindow;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -16,8 +21,11 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
         _singleInstanceMutex = new Mutex(true, "PCWattWidget_SingleInstance_Mutex", out bool isNewInstance);
+        _ownsMutex = isNewInstance;
         if (!isNewInstance)
         {
             Shutdown();
@@ -29,17 +37,44 @@ public partial class App : System.Windows.Application
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
+        LogError("Dispatcher", e.Exception);
+        e.Handled = true;
+    }
+
+    private static void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+    {
+        if (e.ExceptionObject is Exception ex)
+        {
+            LogError("AppDomain", ex);
+        }
+    }
+
+    private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+    {
+        LogError("UnobservedTask", e.Exception);
+        e.SetObserved();
+    }
+
+    private static void LogError(string source, Exception ex)
+    {
         try
         {
-            string logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PCWattWidget");
-            Directory.CreateDirectory(logDir);
-            File.AppendAllText(
-                Path.Combine(logDir, "error.log"),
-                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {e.Exception}\r\n\r\n"
-            );
+            lock (ErrorLogLock)
+            {
+                string logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PCWattWidget");
+                Directory.CreateDirectory(logDir);
+                string logPath = Path.Combine(logDir, "error.log");
+
+                if (File.Exists(logPath) && new FileInfo(logPath).Length > MaxErrorLogBytes)
+                {
+                    string oldPath = Path.Combine(logDir, "error.log.old");
+                    File.Move(logPath, oldPath, overwrite: true);
+                }
+
+                File.AppendAllText(logPath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [{source}] {ex}\r\n\r\n");
+            }
         }
         catch { }
-        e.Handled = true;
     }
 
     public void RestartAsAdministrator()
@@ -50,11 +85,15 @@ public partial class App : System.Windows.Application
         try
         {
             // Release mutex first so the elevated instance can start immediately
-            _singleInstanceMutex?.ReleaseMutex();
+            if (_ownsMutex)
+            {
+                _singleInstanceMutex?.ReleaseMutex();
+                _ownsMutex = false;
+            }
             _singleInstanceMutex?.Dispose();
             _singleInstanceMutex = null;
 
-            Process.Start(new ProcessStartInfo
+            using var proc = Process.Start(new ProcessStartInfo
             {
                 FileName = exePath,
                 UseShellExecute = true,
@@ -66,7 +105,8 @@ public partial class App : System.Windows.Application
         catch
         {
             // User canceled UAC prompt — re-acquire mutex and stay running
-            _singleInstanceMutex = new Mutex(true, "PCWattWidget_SingleInstance_Mutex", out _);
+            _singleInstanceMutex = new Mutex(true, "PCWattWidget_SingleInstance_Mutex", out bool acquired);
+            _ownsMutex = acquired;
         }
     }
 
@@ -75,7 +115,11 @@ public partial class App : System.Windows.Application
         _mainWindow?.DisposeTray();
         if (_singleInstanceMutex != null)
         {
-            try { _singleInstanceMutex.ReleaseMutex(); } catch { }
+            if (_ownsMutex)
+            {
+                try { _singleInstanceMutex.ReleaseMutex(); } catch { }
+                _ownsMutex = false;
+            }
             _singleInstanceMutex.Dispose();
         }
         base.OnExit(e);

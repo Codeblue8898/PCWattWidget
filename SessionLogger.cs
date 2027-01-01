@@ -110,7 +110,12 @@ public sealed class SessionLogger : IDisposable
             double ssdReadMb = snap.SsdDrives.Sum(d => d.ReadBytesPerSec ?? 0) / (1024.0 * 1024.0);
             double ssdWriteMb = snap.SsdDrives.Sum(d => d.WriteBytesPerSec ?? 0) / (1024.0 * 1024.0);
 
-            string app = (game.Active ? game.AppName : "Desktop").Replace(',', '_');
+            string app = (game.Active ? game.AppName : "Desktop")
+                .Replace(',', '_')
+                .Replace('"', '_')
+                .Replace('\r', ' ')
+                .Replace('\n', ' ')
+                .Trim();
             var cols = new List<string>(20 + _extraRtssColumns.Count)
             {
                 snap.Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff", inv),

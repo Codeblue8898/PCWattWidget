@@ -71,7 +71,7 @@ public sealed class RtssOsdBridge : IDisposable
                 try
                 {
                     // Launch RTSS elevated (inherits Admin silently without UAC when PCWattWidget is Admin)
-                    Process.Start(new ProcessStartInfo
+                    using var proc = Process.Start(new ProcessStartInfo
                     {
                         FileName = path,
                         WorkingDirectory = Path.GetDirectoryName(path),
@@ -108,7 +108,7 @@ public sealed class RtssOsdBridge : IDisposable
             uint appEntrySize = (uint)Marshal.ReadInt32(view, 8);
             uint appArrOffset = (uint)Marshal.ReadInt32(view, 12);
             uint appArrSize = (uint)Marshal.ReadInt32(view, 16);
-            if (appEntrySize < 284 || appArrSize == 0) return new LiveGameStats(false, "", 0, 0, 0);
+            if (appEntrySize < 284 || appEntrySize > 65536 || appArrSize == 0 || appArrSize > 1024) return new LiveGameStats(false, "", 0, 0, 0);
 
             uint fgPid = 0;
             IntPtr fg = GetForegroundWindow();
@@ -155,7 +155,14 @@ public sealed class RtssOsdBridge : IDisposable
                 if (isFg || (!foundForeground && time1 >= bestTime1))
                 {
                     bestPid = pid;
-                    bestName = System.IO.Path.GetFileNameWithoutExtension(ReadAnsiString(IntPtr.Add(ptr, 4), 260));
+                    try
+                    {
+                        bestName = System.IO.Path.GetFileNameWithoutExtension(ReadAnsiString(IntPtr.Add(ptr, 4), 260)).Trim();
+                    }
+                    catch
+                    {
+                        bestName = "Game";
+                    }
                     bestFps = fps;
                     bestFtMs = ftMs;
                     bestTime1 = time1;
@@ -275,7 +282,7 @@ public sealed class RtssOsdBridge : IDisposable
                 int labelColor = GetRowColorIndex(key);
                 string rowLabel = key == "FPS" ? "<APP>" : key;
                 var items = SortRowItems(key, rows[key]);
-                var vals = items.Select(item => FormatAfterburnerCell(key, item, gameStats, inv, color, AlignedCell, compact: true));
+                var vals = items.Select(item => FormatAfterburnerCell(key, item, gameStats, settings, inv, color, AlignedCell, compact: true));
                 chunks.Add(Col(labelColor, rowLabel) + " " + string.Join(" ", vals));
             }
             if (isRecordingCsv) chunks.Add(Col(5, "[REC]"));
@@ -293,7 +300,7 @@ public sealed class RtssOsdBridge : IDisposable
             string alignedLabel = $"<A0>{Col(labelColor, rowLabel)}<A>";
 
             var items = SortRowItems(key, rows[key]);
-            var cells = items.Select(item => FormatAfterburnerCell(key, item, gameStats, inv, color, AlignedCell, compact: false));
+            var cells = items.Select(item => FormatAfterburnerCell(key, item, gameStats, settings, inv, color, AlignedCell, compact: false));
             string recSuffix = (key == "FPS" && isRecordingCsv) ? "  " + Col(5, "[REC]") : "";
             lines.Add(alignedLabel + string.Join(" ", cells) + recSuffix);
         }
@@ -321,6 +328,7 @@ public sealed class RtssOsdBridge : IDisposable
         string rowKey,
         CustomSensorItem item,
         LiveGameStats gameStats,
+        WidgetSettings settings,
         CultureInfo inv,
         bool useColor,
         Func<int, string, string, bool, string> alignedCell,
@@ -345,7 +353,11 @@ public sealed class RtssOsdBridge : IDisposable
         if (useColor)
         {
             if (rowKey == "SSD" && item.SensorType == "Load" && item.Value >= 90) valColor = 5;
-            else if (item.SensorType == "Temperature" && item.Value >= 80) valColor = 5;
+            else if (item.SensorType == "Temperature")
+            {
+                double tempLimit = rowKey == "SSD" ? settings.AlertSsdTempC : settings.AlertCpuGpuTempC;
+                if (item.Value >= tempLimit) valColor = 5;
+            }
         }
 
         switch (item.SensorType)
@@ -520,7 +532,7 @@ public sealed class RtssOsdBridge : IDisposable
             uint osdArrOffset = (uint)Marshal.ReadInt32(view, 24);
             uint osdArrSize = (uint)Marshal.ReadInt32(view, 28);
 
-            if (osdEntrySize < 512 || osdArrSize < 2) return false;
+            if (osdEntrySize < 512 || osdEntrySize > 65536 || osdArrSize < 2 || osdArrSize > 64) return false;
 
             int targetSlot = -1;
             int firstFreeSlot = -1;
@@ -556,6 +568,10 @@ public sealed class RtssOsdBridge : IDisposable
                 if (ver >= 0x20007 && osdEntrySize >= 4608)
                 {
                     Marshal.WriteByte(slotPtr, 512, 0);
+                }
+                if (ver >= 0x2000C && osdEntrySize >= EmbeddedBufferOffset + 4)
+                {
+                    Marshal.WriteInt32(slotPtr, EmbeddedBufferOffset, 0);
                 }
             }
             else

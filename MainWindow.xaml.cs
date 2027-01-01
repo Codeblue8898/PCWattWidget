@@ -58,7 +58,45 @@ public partial class MainWindow : Window
     private readonly List<double> _wattHistory = new(64);
     private readonly Dictionary<string, DateTime> _alertCooldowns = new(StringComparer.OrdinalIgnoreCase);
 
+    private static readonly System.Windows.Media.FontFamily SegoeUiFont = new("Segoe UI");
+    private static readonly SolidColorBrush BrushTextLight = Freeze(System.Windows.Media.Color.FromRgb(24, 24, 27));
+    private static readonly SolidColorBrush BrushValDark = Freeze(System.Windows.Media.Color.FromRgb(228, 228, 231));
+    private static readonly SolidColorBrush BrushLabelLight = Freeze(System.Windows.Media.Color.FromRgb(82, 82, 91));
+    private static readonly SolidColorBrush BrushLabelDark = Freeze(System.Windows.Media.Color.FromRgb(161, 161, 170));
+    private static readonly SolidColorBrush BrushDividerLight = Freeze(System.Windows.Media.Color.FromArgb(40, 0, 0, 0));
+    private static readonly SolidColorBrush BrushDividerDark = Freeze(System.Windows.Media.Color.FromArgb(40, 255, 255, 255));
+    private static readonly SolidColorBrush BrushAccentSlate = Freeze(System.Windows.Media.Color.FromRgb(148, 163, 184));
+    private static readonly SolidColorBrush BrushAccentRed = Freeze(System.Windows.Media.Color.FromRgb(248, 113, 113));
+    private static readonly SolidColorBrush BrushAccentAmber = Freeze(System.Windows.Media.Color.FromRgb(251, 191, 36));
+    private static readonly SolidColorBrush BrushAccentCyan = Freeze(System.Windows.Media.Color.FromRgb(56, 189, 248));
+    private static readonly SolidColorBrush BrushAccentGreen = Freeze(System.Windows.Media.Color.FromRgb(52, 211, 153));
+    private static readonly SolidColorBrush BrushReadLight = Freeze(System.Windows.Media.Color.FromRgb(2, 132, 199));
+    private static readonly SolidColorBrush BrushReadDark = Freeze(System.Windows.Media.Color.FromRgb(125, 211, 252));
+    private static readonly SolidColorBrush BrushWriteLight = Freeze(System.Windows.Media.Color.FromRgb(202, 138, 4));
+    private static readonly SolidColorBrush BrushWriteDark = Freeze(System.Windows.Media.Color.FromRgb(253, 224, 71));
+    private static readonly SolidColorBrush BrushAlertBorder = Freeze(System.Windows.Media.Color.FromArgb(0x99, 0xF8, 0x71, 0x71));
+    private static readonly SolidColorBrush BrushHoverBgLight = Freeze(System.Windows.Media.Color.FromArgb(0x14, 0x00, 0x00, 0x00));
+    private static readonly SolidColorBrush BrushHoverBgDark = Freeze(System.Windows.Media.Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF));
+    private static readonly SolidColorBrush BrushHoverBorderLight = Freeze(System.Windows.Media.Color.FromArgb(0x18, 0x00, 0x00, 0x00));
+    private static readonly SolidColorBrush BrushHoverBorderDark = Freeze(System.Windows.Media.Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
+    private static readonly SolidColorBrush BrushFloatBgLight = Freeze(System.Windows.Media.Color.FromArgb(0xEE, 0xF4, 0xF4, 0xF6));
+    private static readonly SolidColorBrush BrushFloatBgGlass = Freeze(System.Windows.Media.Color.FromArgb(0xA8, 0x10, 0x12, 0x18));
+    private static readonly SolidColorBrush BrushFloatBgDark = Freeze(System.Windows.Media.Color.FromArgb(0xE8, 0x18, 0x18, 0x1B));
+    private static readonly SolidColorBrush BrushFloatBorderLight = Freeze(System.Windows.Media.Color.FromArgb(0x30, 0x00, 0x00, 0x00));
+    private static readonly SolidColorBrush BrushFloatBorderDark = Freeze(System.Windows.Media.Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
+
+    private static SolidColorBrush Freeze(System.Windows.Media.Color color)
+    {
+        var b = new SolidColorBrush(color);
+        b.Freeze();
+        return b;
+    }
+
     private Icon? _currentTrayIcon;
+    private int _lastTrayRoundedWatts = int.MinValue;
+    private bool _lastTrayConnected;
+    private string _lastTrayTooltip = "";
+    private bool _isAdminStartupEnabled;
     private double _peakWatts;
     private double _sumWatts;
     private long _sampleCount;
@@ -153,12 +191,19 @@ public partial class MainWindow : Window
         var openLogsItem = new WinForms.ToolStripMenuItem("Buka Folder Log CSV");
         openLogsItem.Click += (_, _) =>
         {
-            System.IO.Directory.CreateDirectory(SessionLogger.LogsDirectory);
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            try
             {
-                FileName = SessionLogger.LogsDirectory,
-                UseShellExecute = true
-            });
+                System.IO.Directory.CreateDirectory(SessionLogger.LogsDirectory);
+                using var proc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = SessionLogger.LogsDirectory,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                _notifyIcon?.ShowBalloonTip(4000, "Gagal Membuka Folder Log", ex.Message, WinForms.ToolTipIcon.Error);
+            }
         };
 
         _dockToTaskbarItem = new WinForms.ToolStripMenuItem("Tempel di Taskbar (Dock)")
@@ -227,15 +272,17 @@ public partial class MainWindow : Window
         string startupLabel = _monitor.IsAdministrator
             ? "Auto-Start Mode Admin (Tanpa UAC)"
             : "Jalankan saat Windows Start";
+        _isAdminStartupEnabled = SettingsManager.IsAdminTaskStartupEnabled();
         _startupItem = new WinForms.ToolStripMenuItem(startupLabel)
         {
             CheckOnClick = true,
-            Checked = SettingsManager.IsStartupEnabled()
+            Checked = _isAdminStartupEnabled || SettingsManager.IsStartupEnabled()
         };
         _startupItem.Click += (_, _) =>
         {
             bool ok = SettingsManager.SetStartupEnabled(_startupItem.Checked, _monitor.IsAdministrator);
-            if (!ok) _startupItem.Checked = SettingsManager.IsStartupEnabled();
+            _isAdminStartupEnabled = SettingsManager.IsAdminTaskStartupEnabled();
+            if (!ok) _startupItem.Checked = _isAdminStartupEnabled || SettingsManager.IsStartupEnabled();
         };
 
         var exitItem = new WinForms.ToolStripMenuItem("Keluar");
@@ -320,7 +367,7 @@ public partial class MainWindow : Window
                 // Retry once after 5s in case Windows logon shell was still initializing RTSS
                 _ = Task.Delay(5000).ContinueWith(_ =>
                 {
-                    if (_settings.EnableRtssOsd && _settings.AutoLaunchRtss && !_rtssBridge.IsRtssRunning())
+                    if (!_isDisposed && _settings.EnableRtssOsd && _settings.AutoLaunchRtss && !_rtssBridge.IsRtssRunning())
                     {
                         _rtssBridge.EnsureRtssRunningIfInstalled();
                     }
@@ -378,7 +425,7 @@ public partial class MainWindow : Window
             if (_lastSnapshot != null)
             {
                 RenderSnapshot(_lastSnapshot);
-                if (_settings.EnableRtssOsd) _rtssBridge.UpdateOsd(_lastSnapshot, _lastGameStats, _settings);
+                if (_settings.EnableRtssOsd) _rtssBridge.UpdateOsd(_lastSnapshot, _lastGameStats, _settings, _csvLogger.IsRecording);
             }
             if (_settings.DockToTaskbar && IsVisible) TaskbarDockHelper.DockToTaskbar(this);
         });
@@ -401,13 +448,16 @@ public partial class MainWindow : Window
             {
                 _timer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(_settings.UpdateIntervalMs, 200, 5000));
                 _rtssOsdItem.Checked = _settings.EnableRtssOsd;
+                SyncTaskbarModeChecks();
+                SyncSourceChecks();
                 if (!_settings.EnableRtssOsd) _rtssBridge.ClearOsd();
+                else if (_settings.AutoLaunchRtss) _rtssBridge.EnsureRtssRunningIfInstalled();
                 ReloadHotkeys();
                 ApplyVisualMode();
                 if (_lastSnapshot != null)
                 {
                     RenderSnapshot(_lastSnapshot);
-                    if (_settings.EnableRtssOsd) _rtssBridge.UpdateOsd(_lastSnapshot, _lastGameStats, _settings);
+                    if (_settings.EnableRtssOsd) _rtssBridge.UpdateOsd(_lastSnapshot, _lastGameStats, _settings, _csvLogger.IsRecording);
                 }
             },
             onResetTodayEnergy: () =>
@@ -434,7 +484,7 @@ public partial class MainWindow : Window
 
         _hotkeyWindow = new HotkeySettingsWindow(_settings, () =>
         {
-            ReloadHotkeys();
+            ReloadHotkeys(warnOnFailure: true);
             _floatingCard.ApplyGameHudStyles();
         });
         _hotkeyWindow.Closed += (_, _) => _hotkeyWindow = null;
@@ -442,8 +492,9 @@ public partial class MainWindow : Window
         _hotkeyWindow.Activate();
     }
 
-    private void ReloadHotkeys()
+    private void ReloadHotkeys(bool warnOnFailure = false)
     {
+        var failed = new List<string>();
         var hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd != IntPtr.Zero)
         {
@@ -452,14 +503,21 @@ public partial class MainWindow : Window
             UnregisterHotKey(hwnd, HotkeyToggleRtssOsd);
             UnregisterHotKey(hwnd, HotkeyToggleCsvLog);
 
-            if (_settings.HotkeyFloatingCard.IsEnabled)
-                RegisterHotKey(hwnd, HotkeyToggleFloating, _settings.HotkeyFloatingCard.Modifiers, _settings.HotkeyFloatingCard.VirtualKey);
-            if (_settings.HotkeyClickThrough.IsEnabled)
-                RegisterHotKey(hwnd, HotkeyToggleClickThrough, _settings.HotkeyClickThrough.Modifiers, _settings.HotkeyClickThrough.VirtualKey);
-            if (_settings.HotkeyRtssOsd.IsEnabled)
-                RegisterHotKey(hwnd, HotkeyToggleRtssOsd, _settings.HotkeyRtssOsd.Modifiers, _settings.HotkeyRtssOsd.VirtualKey);
-            if (_settings.HotkeyCsvLog.IsEnabled)
-                RegisterHotKey(hwnd, HotkeyToggleCsvLog, _settings.HotkeyCsvLog.Modifiers, _settings.HotkeyCsvLog.VirtualKey);
+            if (_settings.HotkeyFloatingCard.IsEnabled &&
+                !RegisterHotKey(hwnd, HotkeyToggleFloating, _settings.HotkeyFloatingCard.Modifiers, _settings.HotkeyFloatingCard.VirtualKey))
+                failed.Add($"Floating Card ({_settings.HotkeyFloatingCard.ToDisplayString()})");
+
+            if (_settings.HotkeyClickThrough.IsEnabled &&
+                !RegisterHotKey(hwnd, HotkeyToggleClickThrough, _settings.HotkeyClickThrough.Modifiers, _settings.HotkeyClickThrough.VirtualKey))
+                failed.Add($"Kunci Tembus Klik ({_settings.HotkeyClickThrough.ToDisplayString()})");
+
+            if (_settings.HotkeyRtssOsd.IsEnabled &&
+                !RegisterHotKey(hwnd, HotkeyToggleRtssOsd, _settings.HotkeyRtssOsd.Modifiers, _settings.HotkeyRtssOsd.VirtualKey))
+                failed.Add($"RTSS OSD ({_settings.HotkeyRtssOsd.ToDisplayString()})");
+
+            if (_settings.HotkeyCsvLog.IsEnabled &&
+                !RegisterHotKey(hwnd, HotkeyToggleCsvLog, _settings.HotkeyCsvLog.Modifiers, _settings.HotkeyCsvLog.VirtualKey))
+                failed.Add($"Rekam Log CSV ({_settings.HotkeyCsvLog.ToDisplayString()})");
         }
 
         string hkFloat = _settings.HotkeyFloatingCard.IsEnabled ? $" ({_settings.HotkeyFloatingCard.ToDisplayString()})" : "";
@@ -470,6 +528,15 @@ public partial class MainWindow : Window
         _clickThroughItem.Text = $"Kunci Tembus Klik / Game HUD{hkLock}";
         _rtssOsdItem.Text = $"RTSS In-Game OSD (Aman G-Sync){hkRtss}";
         UpdateCsvMenuLabel();
+
+        if (warnOnFailure && failed.Count > 0)
+        {
+            System.Windows.MessageBox.Show(
+                "Sebagian hotkey tidak dapat didaftarkan karena sedang dipakai aplikasi lain:\n• " + string.Join("\n• ", failed),
+                "Hotkey Bentrok",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
     }
 
     private void SetTaskbarMode(TaskbarDisplayMode mode)
@@ -512,9 +579,7 @@ public partial class MainWindow : Window
         bool isLight = IsLightThemeActive();
         double fontSize = Math.Clamp(_settings.TaskbarFontSize, 9.5, 14.0);
         TotalWattText.FontSize = fontSize + 1.0;
-        TotalWattText.Foreground = isLight
-            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(24, 24, 27))
-            : System.Windows.Media.Brushes.White;
+        TotalWattText.Foreground = isLight ? BrushTextLight : System.Windows.Media.Brushes.White;
 
         _flyout.ApplyTheme(_settings.ThemeMode);
         _floatingCard.ApplyGameHudStyles();
@@ -546,13 +611,11 @@ public partial class MainWindow : Window
 
             RootGrid.Margin = new Thickness(8);
             PillBorder.Background = isLight
-                ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xEE, 0xF4, 0xF4, 0xF6))
+                ? BrushFloatBgLight
                 : _settings.ThemeMode == WidgetThemeMode.Glass
-                    ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xA8, 0x10, 0x12, 0x18))
-                    : new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xE8, 0x18, 0x18, 0x1B));
-            PillBorder.BorderBrush = new SolidColorBrush(isLight
-                ? System.Windows.Media.Color.FromArgb(0x30, 0x00, 0x00, 0x00)
-                : System.Windows.Media.Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
+                    ? BrushFloatBgGlass
+                    : BrushFloatBgDark;
+            PillBorder.BorderBrush = isLight ? BrushFloatBorderLight : BrushFloatBorderDark;
             PillBorder.CornerRadius = new CornerRadius(12);
             PillBorder.Padding = new Thickness(12, 6, 10, 6);
             PillBorder.Effect = new DropShadowEffect
@@ -728,13 +791,13 @@ public partial class MainWindow : Window
         bool hasAlert = !string.IsNullOrEmpty(_activeAlert);
         bool isLight = IsLightThemeActive();
         var accentBrush = hasAlert
-            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 113, 113))
+            ? BrushAccentRed
             : GetAccentBrush(snapshot.TotalWatts, snapshot.Connected);
         BoltIcon.Foreground = accentBrush;
 
         if (hasAlert && _settings.DockToTaskbar)
         {
-            PillBorder.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x99, 0xF8, 0x71, 0x71));
+            PillBorder.BorderBrush = BrushAlertBorder;
         }
         else if (_settings.DockToTaskbar && !PillBorder.IsMouseOver && !_flyout.IsVisible)
         {
@@ -745,9 +808,7 @@ public partial class MainWindow : Window
 
         bool isCompact = _settings.TaskbarMode == TaskbarDisplayMode.CompactPower;
         bool isTotalOnly = _settings.TaskbarMode == TaskbarDisplayMode.TotalOnly;
-        var defaultValBrush = isLight
-            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(24, 24, 27))
-            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(228, 228, 231));
+        var defaultValBrush = isLight ? BrushTextLight : BrushValDark;
 
         if (!snapshot.Connected || snapshot.PowerSensors.Count == 0)
         {
@@ -790,11 +851,11 @@ public partial class MainWindow : Window
                     var brush = custom.SensorType.Equals("Temperature", StringComparison.OrdinalIgnoreCase)
                         ? DetailFlyoutWindow.GetTempBrush(custom.Value)
                         : custom.SensorType.Equals("Framerate", StringComparison.OrdinalIgnoreCase)
-                            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(52, 211, 153))
+                            ? BrushAccentGreen
                             : custom.SensorName.Contains("Read", StringComparison.OrdinalIgnoreCase)
-                                ? new SolidColorBrush(isLight ? System.Windows.Media.Color.FromRgb(2, 132, 199) : System.Windows.Media.Color.FromRgb(125, 211, 252))
+                                ? (isLight ? BrushReadLight : BrushReadDark)
                                 : custom.SensorName.Contains("Write", StringComparison.OrdinalIgnoreCase)
-                                    ? new SolidColorBrush(isLight ? System.Windows.Media.Color.FromRgb(202, 138, 4) : System.Windows.Media.Color.FromRgb(253, 224, 71))
+                                    ? (isLight ? BrushWriteLight : BrushWriteDark)
                                     : defaultValBrush;
 
                     AddInlineMetric(lbl, val, brush, tooltip: $"{custom.HardwareName} • {custom.SensorName}: {custom.FormattedValue}");
@@ -807,7 +868,7 @@ public partial class MainWindow : Window
             double avg = _sampleCount > 0 ? _sumWatts / _sampleCount : 0;
             _flyout.UpdateData(
                 snapshot, _settings, _lastEnergy, _wattHistory, _activeAlert,
-                _rtssBridge.IsRtssRunning(), SettingsManager.IsAdminTaskStartupEnabled(), _startupItem.Checked,
+                _rtssBridge.IsRtssRunning(), _isAdminStartupEnabled, _startupItem.Checked,
                 _peakWatts, avg, accentBrush);
         }
     }
@@ -827,18 +888,16 @@ public partial class MainWindow : Window
         panel.Children.Add(new TextBlock
         {
             Text = label,
-            FontFamily = new System.Windows.Media.FontFamily("Segoe UI"),
+            FontFamily = SegoeUiFont,
             FontSize = fontSize,
-            Foreground = new SolidColorBrush(isLight
-                ? System.Windows.Media.Color.FromRgb(82, 82, 91)
-                : System.Windows.Media.Color.FromRgb(161, 161, 170)),
+            Foreground = isLight ? BrushLabelLight : BrushLabelDark,
             VerticalAlignment = VerticalAlignment.Center
         });
 
         panel.Children.Add(new TextBlock
         {
             Text = value,
-            FontFamily = new System.Windows.Media.FontFamily("Segoe UI"),
+            FontFamily = SegoeUiFont,
             FontSize = fontSize,
             FontWeight = FontWeights.Medium,
             Foreground = valueBrush,
@@ -856,9 +915,7 @@ public partial class MainWindow : Window
         {
             Width = 1,
             Height = 10,
-            Background = new SolidColorBrush(isLight
-                ? System.Windows.Media.Color.FromArgb(40, 0, 0, 0)
-                : System.Windows.Media.Color.FromArgb(40, 255, 255, 255)),
+            Background = isLight ? BrushDividerLight : BrushDividerDark,
             Margin = new Thickness(marginX, 0, marginX, 0),
             VerticalAlignment = VerticalAlignment.Center
         });
@@ -866,11 +923,20 @@ public partial class MainWindow : Window
 
     private void UpdateTrayIcon(MonitorSnapshot snapshot)
     {
-        var newIcon = TrayIconHelper.CreateWattIcon(snapshot.TotalWatts, snapshot.Connected && snapshot.PowerSensors.Count > 0);
-        var oldIcon = _currentTrayIcon;
-        _currentTrayIcon = newIcon;
-        _notifyIcon.Icon = newIcon;
-        oldIcon?.Dispose();
+        bool connected = snapshot.Connected && snapshot.PowerSensors.Count > 0;
+        int roundedWatts = connected ? Math.Min(999, (int)Math.Round(snapshot.TotalWatts)) : -1;
+
+        if (roundedWatts != _lastTrayRoundedWatts || connected != _lastTrayConnected)
+        {
+            _lastTrayRoundedWatts = roundedWatts;
+            _lastTrayConnected = connected;
+
+            var newIcon = TrayIconHelper.CreateWattIcon(snapshot.TotalWatts, connected);
+            var oldIcon = _currentTrayIcon;
+            _currentTrayIcon = newIcon;
+            _notifyIcon.Icon = newIcon;
+            oldIcon?.Dispose();
+        }
 
         string tooltip;
         if (snapshot.PowerSensors.Count == 0)
@@ -888,18 +954,20 @@ public partial class MainWindow : Window
             tooltip = $"{snapshot.TotalWatts:0.0}W ({string.Join(" | ", parts)})";
         }
 
-        _notifyIcon.Text = tooltip.Length > 63 ? tooltip[..60] + "..." : tooltip;
+        string trimmedTooltip = tooltip.Length > 63 ? tooltip[..60] + "..." : tooltip;
+        if (trimmedTooltip != _lastTrayTooltip)
+        {
+            _lastTrayTooltip = trimmedTooltip;
+            _notifyIcon.Text = trimmedTooltip;
+        }
     }
 
     private static SolidColorBrush GetAccentBrush(double totalWatts, bool connected)
     {
-        if (!connected)
-            return new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184));
-        if (totalWatts >= 300)
-            return new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 113, 113));
-        if (totalWatts >= 150)
-            return new SolidColorBrush(System.Windows.Media.Color.FromRgb(251, 191, 36));
-        return new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248));
+        if (!connected) return BrushAccentSlate;
+        if (totalWatts >= 300) return BrushAccentRed;
+        if (totalWatts >= 150) return BrushAccentAmber;
+        return BrushAccentCyan;
     }
 
     private void Pill_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
@@ -907,12 +975,8 @@ public partial class MainWindow : Window
         if (_settings.DockToTaskbar)
         {
             bool isLight = IsLightThemeActive();
-            PillBorder.Background = new SolidColorBrush(isLight
-                ? System.Windows.Media.Color.FromArgb(0x14, 0x00, 0x00, 0x00)
-                : System.Windows.Media.Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF));
-            PillBorder.BorderBrush = new SolidColorBrush(isLight
-                ? System.Windows.Media.Color.FromArgb(0x18, 0x00, 0x00, 0x00)
-                : System.Windows.Media.Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
+            PillBorder.Background = isLight ? BrushHoverBgLight : BrushHoverBgDark;
+            PillBorder.BorderBrush = isLight ? BrushHoverBorderLight : BrushHoverBorderDark;
         }
     }
 
@@ -923,7 +987,7 @@ public partial class MainWindow : Window
             PillBorder.Background = System.Windows.Media.Brushes.Transparent;
             PillBorder.BorderBrush = string.IsNullOrEmpty(_activeAlert)
                 ? System.Windows.Media.Brushes.Transparent
-                : new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x99, 0xF8, 0x71, 0x71));
+                : BrushAlertBorder;
         }
     }
 
@@ -934,7 +998,7 @@ public partial class MainWindow : Window
         if (!_settings.DockToTaskbar)
         {
             var startPos = e.GetPosition(this);
-            DragMove();
+            try { DragMove(); } catch { }
             var endPos = e.GetPosition(this);
             ClampToWorkArea();
             SavePosition();
@@ -968,13 +1032,15 @@ public partial class MainWindow : Window
             return;
         }
 
+        _isAdminStartupEnabled = SettingsManager.IsAdminTaskStartupEnabled();
+
         if (_lastSnapshot != null)
         {
             double avg = _sampleCount > 0 ? _sumWatts / _sampleCount : 0;
             var accent = GetAccentBrush(_lastSnapshot.TotalWatts, _lastSnapshot.Connected);
             _flyout.UpdateData(
                 _lastSnapshot, _settings, _lastEnergy, _wattHistory, _activeAlert,
-                _rtssBridge.IsRtssRunning(), SettingsManager.IsAdminTaskStartupEnabled(), _startupItem.Checked,
+                _rtssBridge.IsRtssRunning(), _isAdminStartupEnabled, _startupItem.Checked,
                 _peakWatts, avg, accent);
         }
 
@@ -1040,7 +1106,7 @@ public partial class MainWindow : Window
 
     private void ClampToWorkArea()
     {
-        var workArea = SystemParameters.WorkArea;
+        var workArea = TaskbarDockHelper.GetMonitorWorkAreaDip(this);
         if (Left < workArea.Left) Left = workArea.Left;
         if (Top < workArea.Top) Top = workArea.Top;
         if (Left + ActualWidth > workArea.Right) Left = Math.Max(workArea.Left, workArea.Right - ActualWidth);
@@ -1096,10 +1162,18 @@ public partial class MainWindow : Window
     {
         if (!_csvLogger.IsRecording)
         {
-            string file = _csvLogger.Start(_lastSnapshot, _settings);
-            UpdateCsvMenuLabel();
-            _notifyIcon.ShowBalloonTip(3000, "Rekam Log CSV Dimulai",
-                $"Menyimpan ke {System.IO.Path.GetFileName(file)}", WinForms.ToolTipIcon.Info);
+            try
+            {
+                string file = _csvLogger.Start(_lastSnapshot, _settings);
+                UpdateCsvMenuLabel();
+                _notifyIcon.ShowBalloonTip(3000, "Rekam Log CSV Dimulai",
+                    $"Menyimpan ke {System.IO.Path.GetFileName(file)}", WinForms.ToolTipIcon.Info);
+            }
+            catch (Exception ex)
+            {
+                _notifyIcon.ShowBalloonTip(4000, "Gagal Memulai Log CSV", ex.Message, WinForms.ToolTipIcon.Error);
+                return;
+            }
         }
         else
         {

@@ -27,6 +27,7 @@ public sealed class EnergyTracker
         "energy.json"
     );
 
+    private readonly object _saveLock = new();
     private EnergyDailyStore _store;
     private DateTime _lastTickUtc = DateTime.UtcNow;
     private DateTime _lastSaveUtc = DateTime.UtcNow;
@@ -150,8 +151,13 @@ public sealed class EnergyTracker
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(EnergyPath)!);
-            File.WriteAllText(EnergyPath, JsonSerializer.Serialize(_store));
+            lock (_saveLock)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(EnergyPath)!);
+                string tmpPath = EnergyPath + ".tmp";
+                File.WriteAllText(tmpPath, JsonSerializer.Serialize(_store));
+                File.Move(tmpPath, EnergyPath, overwrite: true);
+            }
         }
         catch { }
     }

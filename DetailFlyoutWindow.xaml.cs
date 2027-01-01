@@ -6,6 +6,38 @@ namespace PCWattWidget;
 
 public partial class DetailFlyoutWindow : Window
 {
+    private static readonly SolidColorBrush BrushBgLight = Freeze(System.Windows.Media.Color.FromArgb(0xF5, 0xF4, 0xF4, 0xF6));
+    private static readonly SolidColorBrush BrushBgGlass = Freeze(System.Windows.Media.Color.FromArgb(0xBC, 0x12, 0x14, 0x1A));
+    private static readonly SolidColorBrush BrushBgDark = Freeze(System.Windows.Media.Color.FromArgb(0xF5, 0x18, 0x18, 0x1B));
+    private static readonly SolidColorBrush BrushBorderLight = Freeze(System.Windows.Media.Color.FromArgb(0x30, 0x00, 0x00, 0x00));
+    private static readonly SolidColorBrush BrushBorderGlass = Freeze(System.Windows.Media.Color.FromArgb(0x45, 0xFF, 0xFF, 0xFF));
+    private static readonly SolidColorBrush BrushBorderDark = Freeze(System.Windows.Media.Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF));
+    private static readonly SolidColorBrush BrushPrimaryLight = Freeze(System.Windows.Media.Color.FromRgb(24, 24, 27));
+    private static readonly SolidColorBrush BrushSecondaryLight = Freeze(System.Windows.Media.Color.FromRgb(63, 63, 70));
+    private static readonly SolidColorBrush BrushSecondaryDark = Freeze(System.Windows.Media.Color.FromRgb(226, 232, 240));
+    private static readonly SolidColorBrush BrushSlate = Freeze(System.Windows.Media.Color.FromRgb(148, 163, 184));
+    private static readonly SolidColorBrush BrushGreen = Freeze(System.Windows.Media.Color.FromRgb(52, 211, 153));
+    private static readonly SolidColorBrush BrushAmber = Freeze(System.Windows.Media.Color.FromRgb(251, 191, 36));
+    private static readonly SolidColorBrush BrushRed = Freeze(System.Windows.Media.Color.FromRgb(248, 113, 113));
+    private static readonly SolidColorBrush BrushCyan = Freeze(System.Windows.Media.Color.FromRgb(56, 189, 248));
+    private static readonly SolidColorBrush BrushBarBgLight = Freeze(System.Windows.Media.Color.FromArgb(30, 0, 0, 0));
+    private static readonly SolidColorBrush BrushBarBgDark = Freeze(System.Windows.Media.Color.FromArgb(30, 255, 255, 255));
+    private static readonly SolidColorBrush BrushCardLight = Freeze(System.Windows.Media.Color.FromArgb(0x10, 0x00, 0x00, 0x00));
+    private static readonly SolidColorBrush BrushCardDark = Freeze(System.Windows.Media.Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
+    private static readonly SolidColorBrush BrushSsdLoadLight = Freeze(System.Windows.Media.Color.FromRgb(5, 150, 105));
+    private static readonly SolidColorBrush BrushSsdLoadDark = Freeze(System.Windows.Media.Color.FromRgb(167, 243, 208));
+    private static readonly SolidColorBrush BrushSsdReadLight = Freeze(System.Windows.Media.Color.FromRgb(2, 132, 199));
+    private static readonly SolidColorBrush BrushSsdReadDark = Freeze(System.Windows.Media.Color.FromRgb(125, 211, 252));
+    private static readonly SolidColorBrush BrushSsdWriteLight = Freeze(System.Windows.Media.Color.FromRgb(202, 138, 4));
+    private static readonly SolidColorBrush BrushSsdWriteDark = Freeze(System.Windows.Media.Color.FromRgb(253, 224, 71));
+
+    private static SolidColorBrush Freeze(System.Windows.Media.Color color)
+    {
+        var b = new SolidColorBrush(color);
+        b.Freeze();
+        return b;
+    }
+
     public event Action? ResetRequested;
     public event Action? ElevateRequested;
     public event Action? OpenPickerRequested;
@@ -37,27 +69,27 @@ public partial class DetailFlyoutWindow : Window
 
         if (isLight)
         {
-            FlyoutBorder.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xF5, 0xF4, 0xF4, 0xF6));
-            FlyoutBorder.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x30, 0x00, 0x00, 0x00));
-            AvgWattText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(24, 24, 27));
-            SessionEnergyText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(24, 24, 27));
-            TodayEnergyText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(24, 24, 27));
+            FlyoutBorder.Background = BrushBgLight;
+            FlyoutBorder.BorderBrush = BrushBorderLight;
+            AvgWattText.Foreground = BrushPrimaryLight;
+            SessionEnergyText.Foreground = BrushPrimaryLight;
+            TodayEnergyText.Foreground = BrushPrimaryLight;
         }
         else if (isGlass)
         {
-            FlyoutBorder.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xBC, 0x12, 0x14, 0x1A));
-            FlyoutBorder.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x45, 0xFF, 0xFF, 0xFF));
-            AvgWattText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(226, 232, 240));
-            SessionEnergyText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(226, 232, 240));
-            TodayEnergyText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(226, 232, 240));
+            FlyoutBorder.Background = BrushBgGlass;
+            FlyoutBorder.BorderBrush = BrushBorderGlass;
+            AvgWattText.Foreground = BrushSecondaryDark;
+            SessionEnergyText.Foreground = BrushSecondaryDark;
+            TodayEnergyText.Foreground = BrushSecondaryDark;
         }
         else
         {
-            FlyoutBorder.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xF5, 0x18, 0x18, 0x1B));
-            FlyoutBorder.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF));
-            AvgWattText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(226, 232, 240));
-            SessionEnergyText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(226, 232, 240));
-            TodayEnergyText.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(226, 232, 240));
+            FlyoutBorder.Background = BrushBgDark;
+            FlyoutBorder.BorderBrush = BrushBorderDark;
+            AvgWattText.Foreground = BrushSecondaryDark;
+            SessionEnergyText.Foreground = BrushSecondaryDark;
+            TodayEnergyText.Foreground = BrushSecondaryDark;
         }
     }
 
@@ -81,25 +113,17 @@ public partial class DetailFlyoutWindow : Window
         RtssStatusText.Text = isRtssRunning
             ? (settings.EnableRtssOsd ? "● RTSS OSD: Aktif" : "○ RTSS: Terhubung (Off)")
             : "○ RTSS: Tidak aktif";
-        RtssStatusText.Foreground = isRtssRunning && settings.EnableRtssOsd
-            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(52, 211, 153))
-            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184));
+        RtssStatusText.Foreground = isRtssRunning && settings.EnableRtssOsd ? BrushGreen : BrushSlate;
 
         StartupStatusText.Text = isAdminStartup
             ? "Auto-Start: Admin"
             : isStartupEnabled ? "Auto-Start: Standar" : "Auto-Start: Off";
-        StartupStatusText.Foreground = isAdminStartup
-            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248))
-            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184));
+        StartupStatusText.Foreground = isAdminStartup ? BrushCyan : BrushSlate;
 
         bool isLight = settings.ThemeMode == WidgetThemeMode.Light ||
                        (settings.ThemeMode == WidgetThemeMode.Auto && SettingsManager.IsWindowsLightTheme());
-        var primaryTextBrush = isLight
-            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(24, 24, 27))
-            : System.Windows.Media.Brushes.White;
-        var secondaryTextBrush = isLight
-            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(63, 63, 70))
-            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(226, 232, 240));
+        var primaryTextBrush = isLight ? BrushPrimaryLight : System.Windows.Media.Brushes.White;
+        var secondaryTextBrush = isLight ? BrushSecondaryLight : BrushSecondaryDark;
 
         // Alert Banner
         if (!string.IsNullOrEmpty(activeAlert))
@@ -128,7 +152,7 @@ public partial class DetailFlyoutWindow : Window
                 FontSize = 11.5,
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = 264,
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184))
+                Foreground = BrushSlate
             });
             PeakWattText.Text = "-- W";
             AvgWattText.Text = "-- W";
@@ -168,9 +192,7 @@ public partial class DetailFlyoutWindow : Window
                 {
                     Height = 4,
                     CornerRadius = new CornerRadius(2),
-                    Background = new SolidColorBrush(isLight
-                        ? System.Windows.Media.Color.FromArgb(30, 0, 0, 0)
-                        : System.Windows.Media.Color.FromArgb(30, 255, 255, 255)),
+                    Background = isLight ? BrushBarBgLight : BrushBarBgDark,
                     Margin = new Thickness(0, 2, 0, 4)
                 };
 
@@ -200,9 +222,7 @@ public partial class DetailFlyoutWindow : Window
             {
                 var card = new Border
                 {
-                    Background = new SolidColorBrush(isLight
-                        ? System.Windows.Media.Color.FromArgb(0x10, 0x00, 0x00, 0x00)
-                        : System.Windows.Media.Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF)),
+                    Background = isLight ? BrushCardLight : BrushCardDark,
                     CornerRadius = new CornerRadius(8),
                     Padding = new Thickness(9, 7, 9, 7),
                     Margin = new Thickness(0, 0, 0, 6)
@@ -248,15 +268,15 @@ public partial class DetailFlyoutWindow : Window
 
                 AddMetricCell(metricsGrid, 0, "Load",
                     ssd.ActivityPercent.HasValue ? $"{ssd.ActivityPercent.Value:0}%" : "--",
-                    isLight ? System.Windows.Media.Color.FromRgb(5, 150, 105) : System.Windows.Media.Color.FromRgb(167, 243, 208));
+                    isLight ? BrushSsdLoadLight : BrushSsdLoadDark);
 
                 AddMetricCell(metricsGrid, 1, "Read",
                     ssd.ReadBytesPerSec.HasValue ? HardwareMonitorService.FormatThroughput(ssd.ReadBytesPerSec.Value) : "--",
-                    isLight ? System.Windows.Media.Color.FromRgb(2, 132, 199) : System.Windows.Media.Color.FromRgb(125, 211, 252));
+                    isLight ? BrushSsdReadLight : BrushSsdReadDark);
 
                 AddMetricCell(metricsGrid, 2, "Write",
                     ssd.WriteBytesPerSec.HasValue ? HardwareMonitorService.FormatThroughput(ssd.WriteBytesPerSec.Value) : "--",
-                    isLight ? System.Windows.Media.Color.FromRgb(202, 138, 4) : System.Windows.Media.Color.FromRgb(253, 224, 71));
+                    isLight ? BrushSsdWriteLight : BrushSsdWriteDark);
 
                 stack.Children.Add(metricsGrid);
 
@@ -300,7 +320,7 @@ public partial class DetailFlyoutWindow : Window
                     {
                         Text = item.HardwareName,
                         FontSize = 9.5,
-                        Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184))
+                        Foreground = BrushSlate
                     });
                     Grid.SetColumn(leftStack, 0);
 
@@ -309,7 +329,7 @@ public partial class DetailFlyoutWindow : Window
                         Text = item.FormattedValue,
                         FontSize = 12,
                         FontWeight = FontWeights.SemiBold,
-                        Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248)),
+                        Foreground = BrushCyan,
                         VerticalAlignment = VerticalAlignment.Center
                     };
                     Grid.SetColumn(valText, 1);
@@ -343,21 +363,21 @@ public partial class DetailFlyoutWindow : Window
         }
     }
 
-    private static void AddMetricCell(Grid grid, int col, string label, string value, System.Windows.Media.Color valueColor)
+    private static void AddMetricCell(Grid grid, int col, string label, string value, SolidColorBrush valueBrush)
     {
         var panel = new StackPanel();
         panel.Children.Add(new TextBlock
         {
             Text = label,
             FontSize = 9.5,
-            Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184))
+            Foreground = BrushSlate
         });
         panel.Children.Add(new TextBlock
         {
             Text = value,
             FontSize = 11.5,
             FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(valueColor)
+            Foreground = valueBrush
         });
         Grid.SetColumn(panel, col);
         grid.Children.Add(panel);
@@ -365,11 +385,9 @@ public partial class DetailFlyoutWindow : Window
 
     public static SolidColorBrush GetTempBrush(double tempC)
     {
-        if (tempC >= 65)
-            return new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 113, 113));
-        if (tempC >= 50)
-            return new SolidColorBrush(System.Windows.Media.Color.FromRgb(251, 191, 36));
-        return new SolidColorBrush(System.Windows.Media.Color.FromRgb(52, 211, 153));
+        if (tempC >= 65) return BrushRed;
+        if (tempC >= 50) return BrushAmber;
+        return BrushGreen;
     }
 
     public void ShowAnchoredAbove(Window anchor)
@@ -381,7 +399,7 @@ public partial class DetailFlyoutWindow : Window
 
         UpdateLayout();
 
-        var workArea = SystemParameters.WorkArea;
+        var workArea = TaskbarDockHelper.GetMonitorWorkAreaDip(anchor);
         double desiredLeft = anchor.Left + (anchor.ActualWidth - ActualWidth) / 2.0;
         double desiredTop = anchor.Top - ActualHeight - 4;
 

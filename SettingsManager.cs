@@ -146,29 +146,46 @@ public static class SettingsManager
         return new WidgetSettings();
     }
 
+    private static readonly object SaveLock = new();
+    private static bool _cachedLightTheme;
+    private static DateTime _lastThemeCheckUtc = DateTime.MinValue;
+
     public static void Save(WidgetSettings settings)
     {
         try
         {
-            Directory.CreateDirectory(SettingsDir);
-            string json = JsonSerializer.Serialize(settings, JsonOptions);
-            File.WriteAllText(SettingsPath, json);
+            lock (SaveLock)
+            {
+                Directory.CreateDirectory(SettingsDir);
+                string json = JsonSerializer.Serialize(settings, JsonOptions);
+                string tmpPath = SettingsPath + ".tmp";
+                File.WriteAllText(tmpPath, json);
+                File.Move(tmpPath, SettingsPath, overwrite: true);
+            }
         }
         catch { }
     }
 
     public static bool IsWindowsLightTheme()
     {
+        var now = DateTime.UtcNow;
+        if ((now - _lastThemeCheckUtc).TotalSeconds < 2.0)
+        {
+            return _cachedLightTheme;
+        }
+
         try
         {
             using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", false);
-            if (key?.GetValue("SystemUsesLightTheme") is int val)
-            {
-                return val == 1;
-            }
+            _cachedLightTheme = key?.GetValue("SystemUsesLightTheme") is int val && val == 1;
         }
-        catch { }
-        return false;
+        catch
+        {
+            _cachedLightTheme = false;
+        }
+
+        _lastThemeCheckUtc = now;
+        return _cachedLightTheme;
     }
 
     public static bool IsAdminTaskStartupEnabled()

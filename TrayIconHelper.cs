@@ -56,7 +56,7 @@ public static class TrayIconHelper
         using var unitFont = new Font("Segoe UI", 8.5f, FontStyle.Bold, GraphicsUnit.Pixel);
         using var unitBrush = new SolidBrush(accentColor);
 
-        var sf = new StringFormat
+        using var sf = new StringFormat
         {
             Alignment = StringAlignment.Center,
             LineAlignment = StringAlignment.Near

@@ -142,7 +142,7 @@ public sealed class HardwareGroupNode : INotifyPropertyChanged
 public partial class SensorPickerWindow : Window
 {
     private readonly WidgetSettings _settings;
-    private readonly IReadOnlyList<CustomSensorItem> _sourceSensors;
+    private IReadOnlyList<CustomSensorItem> _sourceSensors;
     private readonly Action _onSelectionChanged;
     private readonly List<SensorPickerRow> _allRows = new();
     private List<HardwareGroupNode> _currentGroups = new();
@@ -159,6 +159,15 @@ public partial class SensorPickerWindow : Window
         _settings.LogSensorIds ??= new List<string>();
         _onSelectionChanged = onSelectionChanged;
 
+        PopulateFilterCombos(sensors);
+
+        _isInitialized = true;
+        LoadSensors(sensors);
+        Closing += (_, _) => SaveSelection();
+    }
+
+    private void PopulateFilterCombos(IReadOnlyList<CustomSensorItem> sensors)
+    {
         var hwNames = new List<string> { "Semua Hardware" };
         hwNames.AddRange(sensors
             .Select(s => s.HardwareName)
@@ -174,15 +183,21 @@ public partial class SensorPickerWindow : Window
             .OrderBy(t => t));
         TypeFilterCombo.ItemsSource = types;
         TypeFilterCombo.SelectedIndex = 0;
-
-        _isInitialized = true;
-        LoadSensors(sensors);
-        Closing += (_, _) => SaveSelection();
     }
 
     public void UpdateLiveValues(IReadOnlyList<CustomSensorItem> sensors)
     {
         if (!IsVisible) return;
+
+        if (_allRows.Count == 0 && sensors.Count > 0)
+        {
+            _sourceSensors = sensors;
+            _isInitialized = false;
+            PopulateFilterCombos(sensors);
+            _isInitialized = true;
+            LoadSensors(sensors);
+            return;
+        }
 
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var s in sensors)

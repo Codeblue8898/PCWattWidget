@@ -75,7 +75,7 @@ Right-click the widget → **`Atur Hotkey Global...`** to customize any shortcut
 - *(Optional, for in-game OSD)* [RivaTuner Statistics Server (RTSS)](https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download/)
 
 ### Quick Install
-1. Download **`PCWattWidget-v1.0.0-win-x64.zip`** from [**Releases**](https://github.com/Codeblue8898/PCWattWidget/releases/latest) (or download the standalone single-file **`PCWattWidget.exe`**).
+1. Download **`PCWattWidget-v1.0.1-win-x64.zip`** from [**Releases**](https://github.com/Codeblue8898/PCWattWidget/releases/latest) (or download the standalone single-file **`PCWattWidget.exe`**).
 2. Extract the `.zip` and double-click **`Install.bat`** — this installs the app to `%LocalAppData%\Programs\PCWattWidget`, creates a **PC Watt Widget** Start Menu shortcut with custom icon, and launches it.
 3. Click **Yes** on the UAC prompt → right-click the widget → enable **`Auto-Start Mode Admin (Tanpa UAC)`** so it starts automatically on every boot without a UAC prompt.
 4. *(Optional)* Restore your saved settings via **`☰ Settings → Import Profile`**.

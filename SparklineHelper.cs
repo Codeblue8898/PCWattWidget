@@ -45,6 +45,10 @@ public static class SparklineHelper
             System.Windows.Media.Color.FromArgb(0, strokeColor.R, strokeColor.G, strokeColor.B),
             90.0
         );
+        fillBrush.Freeze();
+
+        var strokeBrush = new SolidColorBrush(strokeColor);
+        strokeBrush.Freeze();
 
         canvas.Children.Add(new Polygon
         {
@@ -56,7 +60,7 @@ public static class SparklineHelper
         canvas.Children.Add(new Polyline
         {
             Points = linePoints,
-            Stroke = new SolidColorBrush(strokeColor),
+            Stroke = strokeBrush,
             StrokeThickness = 1.6,
             StrokeLineJoin = PenLineJoin.Round,
             IsHitTestVisible = false

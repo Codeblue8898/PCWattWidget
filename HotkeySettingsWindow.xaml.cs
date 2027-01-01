@@ -123,6 +123,31 @@ public partial class HotkeySettingsWindow : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
+        var entries = new (string Name, HotkeyBinding Binding)[]
+        {
+            ("Toggle RTSS OSD", _rtss),
+            ("Toggle Floating Card", _floating),
+            ("Kunci Tembus Klik", _lock),
+            ("Rekam Log CSV", _csvLog)
+        };
+
+        var seen = new Dictionary<(uint Mods, uint Vk), string>();
+        foreach (var (name, binding) in entries)
+        {
+            if (!binding.IsEnabled) continue;
+            var key = (binding.Modifiers, binding.VirtualKey);
+            if (seen.TryGetValue(key, out var conflictName))
+            {
+                System.Windows.MessageBox.Show(
+                    $"Shortcut {binding.ToDisplayString()} dipakai ganda oleh \"{conflictName}\" dan \"{name}\".\nGunakan kombinasi tombol yang berbeda.",
+                    "Konflik Hotkey",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                return;
+            }
+            seen[key] = name;
+        }
+
         _settings.HotkeyRtssOsd = _rtss;
         _settings.HotkeyFloatingCard = _floating;
         _settings.HotkeyClickThrough = _lock;

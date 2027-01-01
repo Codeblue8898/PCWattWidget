@@ -123,7 +123,7 @@ public partial class PreferencesWindow : Window
             trimmed = trimmed.Replace(".", "");
         }
         string norm = trimmed.Replace(',', '.');
-        return double.TryParse(norm, NumberStyles.Float, CultureInfo.InvariantCulture, out val);
+        return double.TryParse(norm, NumberStyles.Float, CultureInfo.InvariantCulture, out val) && double.IsFinite(val);
     }
 
     private void ExportProfile_Click(object sender, RoutedEventArgs e)
@@ -165,29 +165,33 @@ public partial class PreferencesWindow : Window
                 var imported = JsonSerializer.Deserialize<WidgetSettings>(File.ReadAllText(dlg.FileName));
                 if (imported == null) return;
 
-                _settings.TariffPerKwhRp = imported.TariffPerKwhRp;
+                _settings.TariffPerKwhRp = double.IsFinite(imported.TariffPerKwhRp) ? Math.Max(0, imported.TariffPerKwhRp) : _settings.TariffPerKwhRp;
                 _settings.IncludePsuOverheadEstimate = imported.IncludePsuOverheadEstimate;
-                _settings.SystemOverheadWatts = imported.SystemOverheadWatts;
-                _settings.PsuEfficiencyPercent = imported.PsuEfficiencyPercent;
-                _settings.ExternalPeripheralsWatts = imported.ExternalPeripheralsWatts;
+                _settings.SystemOverheadWatts = double.IsFinite(imported.SystemOverheadWatts) ? Math.Clamp(imported.SystemOverheadWatts, 0, 300) : _settings.SystemOverheadWatts;
+                _settings.PsuEfficiencyPercent = double.IsFinite(imported.PsuEfficiencyPercent) ? Math.Clamp(imported.PsuEfficiencyPercent, 50, 100) : _settings.PsuEfficiencyPercent;
+                _settings.ExternalPeripheralsWatts = double.IsFinite(imported.ExternalPeripheralsWatts) ? Math.Clamp(imported.ExternalPeripheralsWatts, 0, 500) : _settings.ExternalPeripheralsWatts;
                 _settings.EnableRtssOsd = imported.EnableRtssOsd;
+                _settings.AutoLaunchRtss = imported.AutoLaunchRtss;
                 _settings.RtssCompactSingleLine = imported.RtssCompactSingleLine;
                 _settings.RtssUseColors = imported.RtssUseColors;
                 _settings.RtssSensorIds = imported.RtssSensorIds ?? new List<string>();
                 _settings.LogSensorIds = imported.LogSensorIds ?? new List<string>();
                 _settings.PinnedTaskbarSensorIds = imported.PinnedTaskbarSensorIds ?? new List<string>();
                 _settings.DetailCustomSensorIds = imported.DetailCustomSensorIds ?? new List<string>();
-                _settings.AlertSsdTempC = imported.AlertSsdTempC;
-                _settings.AlertCpuGpuTempC = imported.AlertCpuGpuTempC;
-                _settings.AlertMaxWatts = imported.AlertMaxWatts;
+                _settings.AlertSsdTempC = double.IsFinite(imported.AlertSsdTempC) ? Math.Clamp(imported.AlertSsdTempC, 40, 100) : _settings.AlertSsdTempC;
+                _settings.AlertCpuGpuTempC = double.IsFinite(imported.AlertCpuGpuTempC) ? Math.Clamp(imported.AlertCpuGpuTempC, 50, 110) : _settings.AlertCpuGpuTempC;
+                _settings.AlertMaxWatts = double.IsFinite(imported.AlertMaxWatts) ? Math.Clamp(imported.AlertMaxWatts, 50, 2000) : _settings.AlertMaxWatts;
                 _settings.EnableAlerts = imported.EnableAlerts;
-                _settings.ThemeMode = imported.ThemeMode;
-                _settings.FloatingOpacity = imported.FloatingOpacity;
-                _settings.TaskbarFontSize = imported.TaskbarFontSize;
-                _settings.UpdateIntervalMs = imported.UpdateIntervalMs;
+                _settings.ThemeMode = Enum.IsDefined(typeof(WidgetThemeMode), imported.ThemeMode) ? imported.ThemeMode : _settings.ThemeMode;
+                _settings.TaskbarMode = Enum.IsDefined(typeof(TaskbarDisplayMode), imported.TaskbarMode) ? imported.TaskbarMode : _settings.TaskbarMode;
+                _settings.DataSource = Enum.IsDefined(typeof(DataSourceMode), imported.DataSource) ? imported.DataSource : _settings.DataSource;
+                _settings.FloatingOpacity = double.IsFinite(imported.FloatingOpacity) ? Math.Clamp(imported.FloatingOpacity, 0.4, 1.0) : _settings.FloatingOpacity;
+                _settings.TaskbarFontSize = double.IsFinite(imported.TaskbarFontSize) ? Math.Clamp(imported.TaskbarFontSize, 9.5, 14.0) : _settings.TaskbarFontSize;
+                _settings.UpdateIntervalMs = Math.Clamp(imported.UpdateIntervalMs, 200, 5000);
                 _settings.HotkeyRtssOsd = imported.HotkeyRtssOsd ?? _settings.HotkeyRtssOsd;
                 _settings.HotkeyFloatingCard = imported.HotkeyFloatingCard ?? _settings.HotkeyFloatingCard;
                 _settings.HotkeyClickThrough = imported.HotkeyClickThrough ?? _settings.HotkeyClickThrough;
+                _settings.HotkeyCsvLog = imported.HotkeyCsvLog ?? _settings.HotkeyCsvLog;
 
                 SettingsManager.Save(_settings);
                 _onSaved();

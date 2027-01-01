@@ -149,17 +149,26 @@ public static class TaskbarDockHelper
     {
         try
         {
+            IntPtr fg = GetForegroundWindow();
+            IntPtr taskbar = FindWindow("Shell_TrayWnd", null);
+
             if (SHQueryUserNotificationState(out var state) == 0)
             {
-                if (state == UserNotificationState.Busy ||
-                    state == UserNotificationState.RunningD3dFullScreen ||
+                if (state == UserNotificationState.RunningD3dFullScreen ||
                     state == UserNotificationState.PresentationMode)
                 {
                     return true;
                 }
+                if (state == UserNotificationState.Busy)
+                {
+                    // On multi-monitor setups, only hide primary taskbar widget if the busy fullscreen window is on the primary taskbar's monitor
+                    if (fg == IntPtr.Zero || taskbar == IntPtr.Zero) return true;
+                    IntPtr busyFgMon = MonitorFromWindow(fg, MonitorDefaultToNearest);
+                    IntPtr busyTbMon = MonitorFromWindow(taskbar, MonitorDefaultToNearest);
+                    if (busyFgMon == busyTbMon) return true;
+                }
             }
 
-            IntPtr fg = GetForegroundWindow();
             if (fg == IntPtr.Zero) return false;
 
             // Ignore our own windows
@@ -174,7 +183,6 @@ public static class TaskbarDockHelper
                 return false;
             }
 
-            IntPtr taskbar = FindWindow("Shell_TrayWnd", null);
             if (taskbar == IntPtr.Zero) return false;
 
             if (GetWindowRect(fg, out var fgRect) && GetWindowRect(taskbar, out var tbRect))
@@ -217,7 +225,7 @@ public static class TaskbarDockHelper
             return false;
         }
 
-        if (!GetWindowRect(taskbar, out taskbarRect) || taskbarRect.Height <= 0)
+        if (!GetWindowRect(taskbar, out taskbarRect) || taskbarRect.Height < 20)
         {
             return false;
         }
@@ -282,5 +290,32 @@ public static class TaskbarDockHelper
         if (hwnd == IntPtr.Zero) return;
 
         SetWindowPos(hwnd, HwndTopMost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate | SwpShowWindow);
+    }
+
+    /// <summary>
+    /// Returns the monitor work area in WPF DIPs for whichever display currently contains the given window.
+    /// Falls back to SystemParameters.WorkArea if the window handle or DPI transform is unavailable.
+    /// </summary>
+    public static System.Windows.Rect GetMonitorWorkAreaDip(Window window)
+    {
+        try
+        {
+            var hwnd = new WindowInteropHelper(window).Handle;
+            var source = PresentationSource.FromVisual(window);
+            if (hwnd != IntPtr.Zero && source?.CompositionTarget != null)
+            {
+                var screen = System.Windows.Forms.Screen.FromHandle(hwnd);
+                var wa = screen.WorkingArea;
+                Matrix fromDevice = source.CompositionTarget.TransformFromDevice;
+                return new System.Windows.Rect(
+                    wa.Left * fromDevice.M11,
+                    wa.Top * fromDevice.M22,
+                    wa.Width * fromDevice.M11,
+                    wa.Height * fromDevice.M22);
+            }
+        }
+        catch { }
+
+        return SystemParameters.WorkArea;
     }
 }

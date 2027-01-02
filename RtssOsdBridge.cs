@@ -108,7 +108,7 @@ public sealed class RtssOsdBridge : IDisposable
             uint appEntrySize = (uint)Marshal.ReadInt32(view, 8);
             uint appArrOffset = (uint)Marshal.ReadInt32(view, 12);
             uint appArrSize = (uint)Marshal.ReadInt32(view, 16);
-            if (appEntrySize < 284 || appEntrySize > 65536 || appArrSize == 0 || appArrSize > 1024) return new LiveGameStats(false, "", 0, 0, 0);
+            if (appEntrySize < 284 || appEntrySize > 1_048_576 || appArrSize == 0 || appArrSize > 1024) return new LiveGameStats(false, "", 0, 0, 0);
 
             uint fgPid = 0;
             IntPtr fg = GetForegroundWindow();
@@ -532,7 +532,8 @@ public sealed class RtssOsdBridge : IDisposable
             uint osdArrOffset = (uint)Marshal.ReadInt32(view, 24);
             uint osdArrSize = (uint)Marshal.ReadInt32(view, 28);
 
-            if (osdEntrySize < 512 || osdEntrySize > 65536 || osdArrSize < 2 || osdArrSize > 64) return false;
+            // RTSS v2.12+ OSD entries are ~299,520 bytes (because of the 256 KB+ embedded object buffer)
+            if (osdEntrySize < 512 || osdEntrySize > 4_194_304 || osdArrSize < 2 || osdArrSize > 64) return false;
 
             int targetSlot = -1;
             int firstFreeSlot = -1;

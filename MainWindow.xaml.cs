@@ -364,8 +364,15 @@ public partial class MainWindow : Window
             {
                 _rtssBridge.EnsureRtssRunningIfInstalled();
 
-                // Retry once after 5s in case Windows logon shell was still initializing RTSS
+                // Retry after 5s and 15s in case Windows logon shell was still initializing
                 _ = Task.Delay(5000).ContinueWith(_ =>
+                {
+                    if (!_isDisposed && _settings.EnableRtssOsd && _settings.AutoLaunchRtss && !_rtssBridge.IsRtssRunning())
+                    {
+                        _rtssBridge.EnsureRtssRunningIfInstalled();
+                    }
+                });
+                _ = Task.Delay(15000).ContinueWith(_ =>
                 {
                     if (!_isDisposed && _settings.EnableRtssOsd && _settings.AutoLaunchRtss && !_rtssBridge.IsRtssRunning())
                     {
@@ -1146,7 +1153,11 @@ public partial class MainWindow : Window
                 _rtssOsdItem.Checked = next;
                 SettingsManager.Save(_settings);
                 if (!next) _rtssBridge.ClearOsd();
-                else if (_lastSnapshot != null) _rtssBridge.UpdateOsd(_lastSnapshot, _lastGameStats, _settings, _csvLogger.IsRecording);
+                else
+                {
+                    if (_settings.AutoLaunchRtss && !_rtssBridge.IsRtssRunning()) _rtssBridge.EnsureRtssRunningIfInstalled();
+                    if (_lastSnapshot != null) _rtssBridge.UpdateOsd(_lastSnapshot, _lastGameStats, _settings, _csvLogger.IsRecording);
+                }
                 handled = true;
             }
             else if (id == HotkeyToggleCsvLog)
